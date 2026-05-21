@@ -1,0 +1,13 @@
+Transcription of: tests/jfk.flac
+Model: base
+Language: en
+
+==================================================
+
+ And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.
+
+==================================================
+Detailed Segments:
+
+[000.00s -> 007.60s]  And so my fellow Americans ask not what your country can do for you,
+[007.60s -> 010.60s]  ask what you can do for your country.

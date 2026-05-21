@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whisper Speech-to-Text</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .status-bar {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .status-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+        }
+
+        .status-item .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .status-item .value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .upload-section {
+            text-align: center;
+            padding: 40px;
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .model-selector {
+            margin-bottom: 30px;
+        }
+
+        .model-selector label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .model-selector select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+        }
+
+        .model-selector select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .result-value {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .segment {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .segment-time {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .segment-text {
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3c3;
+        }
+
+        .demo-section {
+            text-align: center;
+            padding: 20px;
+            background: #fff9e6;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .file-info {
+            display: none;
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .file-info strong {
+            color: #2e7d32;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Whisper Speech-to-Text</h1>
+            <p>Welcome back, <strong>{{ user.username }}</strong>!</p>
+            <div style="margin-top: 20px;">
+                <a href="/history" style="color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 20px; margin: 0 5px;">📚 History</a>
+                <a href="/logout" style="color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 20px; margin: 0 5px;">🚪 Logout</a>
+            </div>
+        </div>
+
+        <div class="main-card">
+            <div class="error" id="errorMsg"></div>
+
+            <div class="model-selector">
+                <label for="modelSelect">Select Model:</label>
+                <select id="modelSelect">
+                    <option value="tiny">Tiny - Fastest (72 MB)</option>
+                    <option value="base" selected>Base - Recommended (139 MB)</option>
+                    <option value="small">Small - Better Accuracy (244 MB)</option>
+                    <option value="medium">Medium - High Accuracy (769 MB)</option>
+                    <option value="turbo">Turbo - Fast & Accurate (809 MB)</option>
+                    <option value="large">Large - Best Accuracy (1550 MB)</option>
+                </select>
+            </div>
+
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📁</div>
+                <h3>Upload Audio File</h3>
+                <p>Drag & drop or click to select</p>
+                <p style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                    Supported: MP3, WAV, FLAC, M4A, OGG, WEBM, MP4
+                </p>
+                <input type="file" id="fileInput" class="file-input" accept="audio/*,video/mp4">
+                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                    Choose File
+                </button>
+                <button class="btn btn-secondary" onclick="startRecording()" id="recordBtn" style="margin-left: 10px;">
+                    🎤 Record Audio
+                </button>
+                <div class="file-info" id="fileInfo"></div>
+                <div class="recording-info" id="recordingInfo" style="display: none; margin-top: 15px; padding: 15px; background: #fff3cd; border-radius: 10px; border-left: 4px solid #ffc107;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <strong>🔴 Recording...</strong>
+                            <div id="recordingTime" style="font-size: 1.2em; margin-top: 5px;">00:00</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="stopRecording()" id="stopBtn">
+                            ⏹️ Stop Recording
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn btn-primary" id="transcribeBtn" onclick="transcribe()" disabled>
+                    🎙️ Transcribe Audio
+                </button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Transcribing audio... This may take a moment.</p>
+            </div>
+
+            <div class="results-section" id="results">
+                <h2>📝 Transcription Results</h2>
+                
+                <div class="result-card">
+                    <div class="result-header">
+                        <span class="result-label">File:</span>
+                        <span id="resultFilename">-</span>
+                    </div>
+                    <div class="result-header">
+                        <span class="result-label">Detected Language:</span>
+                        <span id="resultLanguage">-</span>
+                    </div>
+                    <div class="result-header">
+                        <span class="result-label">Model Used:</span>
+                        <span id="resultModel">-</span>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">Full Transcription:</div>
+                    <div class="result-value" id="resultText" style="margin-top: 15px; font-size: 1.1em;">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">Timestamped Segments:</div>
+                    <div id="segments" style="margin-top: 15px;"></div>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="downloadTranscript()">
+                        💾 Download Transcript
+                    </button>
+                    <button class="btn btn-secondary" onclick="reset()">
+                        🔄 New Transcription
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentResult = null;
+        let selectedFile = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordingStartTime = null;
+        let recordingInterval = null;
+
+        // Load status on page load
+        window.onload = function() {
+            // Status bar removed - no need to load
+        };
+
+        // Microphone Recording Functions
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const audioFile = new File([audioBlob], `recording_${Date.now()}.wav`, { type: 'audio/wav' });
+                    selectedFile = audioFile;
+                    showFileInfo(selectedFile);
+                    
+                    // Stop all tracks
+                    stream.getTracks().forEach(track => track.stop());
+                    
+                    // Clear recording interval
+                    if (recordingInterval) {
+                        clearInterval(recordingInterval);
+                        recordingInterval = null;
+                    }
+                };
+                
+                mediaRecorder.start();
+                
+                // Update UI
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('recordingInfo').style.display = 'block';
+                document.getElementById('fileInfo').style.display = 'none';
+                document.getElementById('transcribeBtn').disabled = true;
+                
+                // Start timer
+                recordingStartTime = Date.now();
+                recordingInterval = setInterval(updateRecordingTime, 1000);
+                
+            } catch (error) {
+                showError('Microphone access denied or not available: ' + error.message);
+            }
+        }
+
+        function updateRecordingTime() {
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('recordingTime').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                
+                // Update UI
+                document.getElementById('recordBtn').disabled = false;
+                document.getElementById('recordingInfo').style.display = 'none';
+                document.getElementById('transcribeBtn').disabled = false;
+            }
+        }
+
+        // File input handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                showFileInfo(selectedFile);
+                document.getElementById('transcribeBtn').disabled = false;
+            }
+        });
+
+        // Drag and drop
+        const uploadSection = document.getElementById('uploadSection');
+        
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                selectedFile = e.dataTransfer.files[0];
+                document.getElementById('fileInput').files = e.dataTransfer.files;
+                showFileInfo(selectedFile);
+                document.getElementById('transcribeBtn').disabled = false;
+            }
+        });
+
+        function showFileInfo(file) {
+            const fileInfo = document.getElementById('fileInfo');
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            fileInfo.innerHTML = `<strong>Selected:</strong> ${file.name} (${sizeMB} MB)`;
+            fileInfo.style.display = 'block';
+        }
+
+        async function transcribe() {
+            if (!selectedFile) {
+                showError('Please select an audio file first');
+                return;
+            }
+
+            const model = document.getElementById('modelSelect').value;
+            const formData = new FormData();
+            formData.append('audio', selectedFile);
+            formData.append('model', model);
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('transcribeBtn').disabled = true;
+            document.getElementById('errorMsg').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                    await loadStatus(); // Update status
+                }
+            } catch (error) {
+                showError('Transcription failed: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('transcribeBtn').disabled = false;
+            }
+        }
+
+        async function runDemo() {
+            const model = document.getElementById('modelSelect').value;
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('errorMsg').style.display = 'none';
+
+            try {
+                const response = await fetch(`/api/demo?model=${model}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                    await loadStatus(); // Update status
+                }
+            } catch (error) {
+                showError('Demo failed: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            currentResult = data;
+
+            document.getElementById('resultFilename').textContent = data.filename;
+            document.getElementById('resultLanguage').textContent = data.language.toUpperCase();
+            document.getElementById('resultModel').textContent = data.model;
+            document.getElementById('resultText').textContent = data.text;
+
+            const segmentsDiv = document.getElementById('segments');
+            segmentsDiv.innerHTML = '';
+
+            data.segments.forEach(segment => {
+                const segmentDiv = document.createElement('div');
+                segmentDiv.className = 'segment';
+                segmentDiv.innerHTML = `
+                    <div class="segment-time">[${formatTime(segment.start)} → ${formatTime(segment.end)}]</div>
+                    <div class="segment-text">${segment.text}</div>
+                `;
+                segmentsDiv.appendChild(segmentDiv);
+            });
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = (seconds % 60).toFixed(2);
+            return `${mins}:${secs.padStart(5, '0')}`;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+        }
+
+        function downloadTranscript() {
+            if (!currentResult) return;
+
+            let content = `Whisper Speech-to-Text Transcription\n`;
+            content += `${'='.repeat(50)}\n\n`;
+            content += `File: ${currentResult.filename}\n`;
+            content += `Language: ${currentResult.language}\n`;
+            content += `Model: ${currentResult.model}\n`;
+            content += `Date: ${new Date().toLocaleString()}\n\n`;
+            content += `${'='.repeat(50)}\n\n`;
+            content += `FULL TRANSCRIPTION:\n\n${currentResult.text}\n\n`;
+            content += `${'='.repeat(50)}\n\n`;
+            content += `TIMESTAMPED SEGMENTS:\n\n`;
+
+            currentResult.segments.forEach(segment => {
+                content += `[${formatTime(segment.start)} → ${formatTime(segment.end)}]\n`;
+                content += `${segment.text}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `transcript_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function reset() {
+            selectedFile = null;
+            currentResult = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('transcribeBtn').disabled = true;
+            document.getElementById('errorMsg').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
